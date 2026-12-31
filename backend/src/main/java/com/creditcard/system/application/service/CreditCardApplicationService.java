@@ -12,6 +12,7 @@ import com.creditcard.system.application.repository.ApplicationStatusHistoryRepo
 import com.creditcard.system.application.repository.CreditCardApplicationRepository;
 import com.creditcard.system.customer.entity.Customer;
 import com.creditcard.system.customer.repository.CustomerRepository;
+import com.creditcard.system.rating.service.CreditRatingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ public class CreditCardApplicationService {
     private final CreditCardApplicationRepository applicationRepository;
     private final ApplicationStatusHistoryRepository historyRepository;
     private final CustomerRepository customerRepository;
+    private final CreditRatingService creditRatingService;
 
     @Transactional
     public ApplicationResponse submit(ApplicationRequest request) {
@@ -46,7 +48,9 @@ public class CreditCardApplicationService {
         initialHistory.setNote("Application submitted");
         application.addStatusHistory(initialHistory);
 
-        return toResponse(applicationRepository.save(application));
+        CreditCardApplication savedApplication = applicationRepository.save(application);
+        creditRatingService.calculateForApplication(savedApplication.getApplicationId());
+        return toResponse(savedApplication);
     }
 
     @Transactional(readOnly = true)
