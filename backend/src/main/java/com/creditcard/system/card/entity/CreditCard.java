@@ -1,0 +1,101 @@
+package com.creditcard.system.card.entity;
+
+import com.creditcard.system.card.enums.CardStatus;
+import com.creditcard.system.card.enums.CardType;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "credit_cards")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class CreditCard {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+
+	@JsonIgnore
+	@Getter(AccessLevel.NONE)
+	@NotNull
+	@Pattern(regexp = "[0-9]{16}")
+	@Column(name = "card_number", nullable = false, unique = true, length = 16, updatable = false)
+	private String cardNumber;
+
+	@NotNull
+	@Enumerated(EnumType.STRING)
+	@Column(name = "card_type", nullable = false, length = 20)
+	private CardType cardType;
+
+	@NotNull
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 32)
+	private CardStatus status = CardStatus.PENDING_ACTIVATION;
+
+	@NotNull
+	@Positive
+	@Digits(integer = 10, fraction = 2)
+	@Column(name = "credit_limit", nullable = false, precision = 12, scale = 2)
+	private BigDecimal creditLimit;
+
+	@JsonIgnore
+	@Getter(AccessLevel.NONE)
+	@NotBlank
+	@Size(min = 32, max = 255)
+	@Column(name = "pin_hash", nullable = false, length = 255)
+	private String pinHash;
+
+	@CreationTimestamp
+	@Column(name = "issued_at", nullable = false, updatable = false)
+	private Instant issuedAt;
+
+	@NotNull
+	@Column(name = "expiry_date", nullable = false)
+	private LocalDate expiryDate;
+
+	@Column(name = "ecommerce_enabled", nullable = false)
+	private boolean ecommerceEnabled;
+
+	@Column(name = "pos_enabled", nullable = false)
+	private boolean posEnabled;
+
+	@Column(name = "atm_enabled", nullable = false)
+	private boolean atmEnabled;
+
+	@Column(name = "failed_pin_attempts", nullable = false)
+	private int failedPinAttempts;
+
+	@Version
+	private long version;
+
+	public CreditCard(String cardNumber, CardType cardType, BigDecimal creditLimit,
+			String pinHash, LocalDate expiryDate) {
+		this.cardNumber = cardNumber;
+		this.cardType = cardType;
+		this.creditLimit = creditLimit;
+		this.pinHash = pinHash;
+		this.expiryDate = expiryDate;
+	}
+}
