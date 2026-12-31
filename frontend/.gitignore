@@ -1,0 +1,9 @@
+node_modules/
+app.js
+app.css
+.env*
+*.zip
+*.log
+coverage/
+playwright-report/
+test-results/
