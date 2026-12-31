@@ -28,7 +28,7 @@ class CreditCardRepositoryTest {
 	private EntityManager entityManager;
 
 	private CreditCard sampleCard() {
-		return new CreditCard(NUMBER, CardType.GOLD, new BigDecimal("20000.00"),
+		return new CreditCard("owner", java.util.UUID.randomUUID().toString(), NUMBER, CardType.GOLD, new BigDecimal("20000.00"),
 				"synthetic-hash-placeholder-for-testing", LocalDate.now().plusYears(3));
 	}
 

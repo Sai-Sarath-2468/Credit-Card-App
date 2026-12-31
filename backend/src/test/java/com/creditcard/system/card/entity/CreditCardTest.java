@@ -33,7 +33,7 @@ class CreditCardTest {
 	}
 
 	private CreditCard sampleCard() {
-		return new CreditCard(NUMBER, CardType.GOLD, new BigDecimal("20000.00"),
+		return new CreditCard("owner", java.util.UUID.randomUUID().toString(), NUMBER, CardType.GOLD, new BigDecimal("20000.00"),
 				HASH, LocalDate.now().plusYears(3));
 	}
 
@@ -69,7 +69,7 @@ class CreditCardTest {
 
 	@Test
 	void rejectsMalformedNumberShortPinValueAndMissingFields() {
-		CreditCard card = new CreditCard("000000000000000X", null, null, "1234", null);
+		CreditCard card = new CreditCard("owner", "app", "000000000000000X", null, null, "1234", null);
 
 		assertThat(VALIDATOR.validate(card))
 				.extracting(violation -> violation.getPropertyPath().toString())

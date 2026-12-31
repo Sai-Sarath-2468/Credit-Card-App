@@ -33,6 +33,18 @@ import java.time.LocalDate;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class CreditCard {
 
+	@JsonIgnore
+	@NotBlank
+	@Size(max = 128)
+	@Column(name = "owner_ref", nullable = false, updatable = false, length = 128)
+	private String ownerRef;
+
+	@JsonIgnore
+	@NotBlank
+	@Size(max = 128)
+	@Column(name = "application_ref", unique = true, nullable = false, updatable = false, length = 128)
+	private String applicationRef;
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -90,8 +102,10 @@ public class CreditCard {
 	@Version
 	private long version;
 
-	public CreditCard(String cardNumber, CardType cardType, BigDecimal creditLimit,
+	public CreditCard(String ownerRef, String applicationRef, String cardNumber, CardType cardType, BigDecimal creditLimit,
 			String pinHash, LocalDate expiryDate) {
+		this.ownerRef = ownerRef;
+		this.applicationRef = applicationRef;
 		this.cardNumber = cardNumber;
 		this.cardType = cardType;
 		this.creditLimit = creditLimit;
