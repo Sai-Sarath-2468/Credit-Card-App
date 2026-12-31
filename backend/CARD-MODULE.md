@@ -34,9 +34,9 @@ A default Spring login can read documentation but cannot operate on customer car
 
 ## Required adapters before a shared demo
 
-Review of backend-dev at b1de985 found Customer.customerId (Long), but no authenticated customer
-principal or assessment contract. Agree on how that ID maps to the opaque owner reference before
-connecting the modules. Never derive ownership from an email address or a caller-provided ID.
+The integrated backend has Customer.customerId (Long), but no authenticated customer principal or
+assessment contract. Agree on how that ID maps to the opaque owner reference before connecting the
+modules. Never derive ownership from an email address or a caller-provided ID.
 That branch disables global CSRF and does not supply a sign-in mechanism. The card servlet filter
 adds session CSRF protection for card routes when the security chain has not supplied it. The shared
 application still needs authentication before its documentation and APIs can be used.
