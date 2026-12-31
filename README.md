@@ -1,6 +1,6 @@
 # Credit Card Application System
 
-Spring Boot backend for customer registration, credit card applications, and credit rating. The application uses Java 21, Spring Data JPA, PostgreSQL, Bean Validation, and Spring Security.
+Spring Boot backend for customer registration, credit card applications, credit rating, and the synthetic card workflow. The application uses Java 21, Spring Data JPA, PostgreSQL, Bean Validation, and Spring Security.
 
 ## Run locally
 
@@ -128,7 +128,7 @@ So exactly $50,000 and exactly $200,000 receive 150 when the customer has fewer 
 
 ## Security
 
-The current `SecurityConfig` permits customer endpoints and requires authentication for application and rating endpoints. The project does not yet define application-managed login, users, roles, or a stable credential provisioning flow. Spring Boot's development security defaults may be used locally, but the team must agree on identity and authorization before frontend or production integration. Do not expose financial application data through public access.
+The current `SecurityConfig` permits customer endpoints and requires authentication for application and rating endpoints. The project does not yet define application-managed login, users, roles, or a stable credential provisioning flow. Card routes additionally require a trusted `CardPrincipal` with an owner mapping and recent step-up verification; the default Spring development login cannot operate on customer cards. Agree on identity and authorization before frontend or production integration. Do not expose financial application data through public access.
 
 ## Design notes
 
@@ -140,4 +140,4 @@ The current `SecurityConfig` permits customer endpoints and requires authenticat
 
 ## Out of scope and team dependencies
 
-This backend covers customer management, application management, and credit rating. Card issuance, card number generation, PIN setup, and transaction flows remain with the card services owner. The `APPROVED` application status and rating card type/limit provide the integration data those services need. The React frontend owner can use the endpoints above once the team settles application authentication.
+Customer management, application management, credit rating, and the card service module are integrated in this branch. The card workflow remains a synthetic implementation and needs the trusted assessment/ownership/consent mapping, private temporary PIN delivery provider, and agreed authenticated Kafka contract described in [backend/CARD-MODULE.md](backend/CARD-MODULE.md) before shared end-to-end use. No transaction processor is included. The React frontend owner can use the customer, application, and rating endpoints once the team settles application authentication.
