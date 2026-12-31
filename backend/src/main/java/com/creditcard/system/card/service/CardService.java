@@ -24,12 +24,15 @@ import com.creditcard.system.card.dto.CardRequests.Upgrade;
 import com.creditcard.system.card.dto.CardRequests.Increase;
 import java.math.BigDecimal;
 
+import static com.creditcard.system.card.entity.CardAudit.Action.*;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class CardService {
 	private final CreditCardRepository cards;
 	private final CardPinService pins;
+	private final CardAuditService audit;
 
 	private CreditCard locked(long id) {
 		return cards.findLockedByIdAndOwnerRef(id, customer().ownerRef()).orElseThrow(NoSuchElementException::new);
@@ -45,6 +48,7 @@ public class CardService {
 			throw new IllegalStateException("Activation unavailable");
 		}
 		card.activate(verifiedReplacement(card, request));
+		audit.record(card, ACTIVATED);
 		return CardView.from(card);
 	}
 
@@ -56,6 +60,7 @@ public class CardService {
 		}
 		if (!card.matchesPin(hash -> pins.matches(request.currentPin(), hash))) {
 			card.failedPin(now);
+			audit.record(card, PIN_FAILED);
 			throw new PinRejected();
 		}
 		if (request.currentPin().equals(request.newPin())) {
@@ -68,6 +73,7 @@ public class CardService {
 	public CardView changePin(long id, Pin request) {
 		CreditCard card = active(id);
 		card.changePin(verifiedReplacement(card, request));
+		audit.record(card, PIN_CHANGED);
 		return CardView.from(card);
 	}
 
@@ -83,6 +89,7 @@ public class CardService {
 	public CardView controls(long id, Controls settings) {
 		CreditCard card = active(id);
 		card.configure(settings.ecommerce(), settings.pos(), settings.atm());
+		audit.record(card, CONTROLS_CHANGED);
 		return CardView.from(card);
 	}
 
@@ -90,6 +97,7 @@ public class CardService {
 	public CardView block(long id) {
 		CreditCard card = active(id);
 		card.block();
+		audit.record(card, BLOCKED);
 		return CardView.from(card);
 	}
 
@@ -100,6 +108,7 @@ public class CardService {
 			throw new IllegalStateException("Card expired");
 		}
 		card.unblock();
+		audit.record(card, UNBLOCKED);
 		return CardView.from(card);
 	}
 
@@ -116,6 +125,7 @@ public class CardService {
 		requireRecentVerification();
 		CreditCard card = locked(id);
 		card.deactivate();
+		audit.record(card, DEACTIVATED);
 		return CardView.from(card);
 	}
 
@@ -127,6 +137,7 @@ public class CardService {
 	public CardView requestIncrease(long id, Increase request) {
 		CreditCard card = active(id);
 		card.requestIncrease(request.amount());
+		audit.record(card, LIMIT_REQUESTED);
 		return CardView.from(card);
 	}
 
@@ -134,6 +145,7 @@ public class CardService {
 	public CardView requestUpgrade(long id, Upgrade request) {
 		CreditCard card = active(id);
 		card.requestUpgrade(request.type());
+		audit.record(card, UPGRADE_REQUESTED);
 		return CardView.from(card);
 	}
 

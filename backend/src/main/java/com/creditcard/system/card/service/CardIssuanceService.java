@@ -1,5 +1,6 @@
 package com.creditcard.system.card.service;
 
+import com.creditcard.system.card.entity.CardAudit;
 import com.creditcard.system.card.entity.CreditCard;
 import com.creditcard.system.card.enums.CardType;
 import com.creditcard.system.card.repository.CreditCardRepository;
@@ -22,6 +23,7 @@ public class CardIssuanceService {
 	private final CreditCardRepository cards;
 	private final CardNumberGenerator numbers;
 	private final CardPinService pins;
+	private final CardAuditService audit;
 	private final ObjectProvider<TemporaryPinDelivery> delivery;
 
 	// Internal input from a trusted assessment adapter. Consent must be bound to this offer.
@@ -57,6 +59,7 @@ public class CardIssuanceService {
 		String pin = pins.temporaryPin();
 		CreditCard card = cards.saveAndFlush(new CreditCard(input.owner(), input.application(), number,
 				decision.type(), decision.limit(), pins.hash(pin), LocalDate.now(ZoneOffset.UTC).plusYears(3)));
+		audit.record(card, CardAudit.Action.ISSUED);
 		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 			@Override
 			public void afterCommit() {

@@ -14,6 +14,7 @@ import static org.mockito.Mockito.*;
 
 @SpringBootTest
 class CardIssuanceTest {
+	@Autowired com.creditcard.system.card.repository.CardAuditRepository audits;
 	@Autowired CardIssuanceService service;
 	@Autowired CreditCardRepository cards;
 	@MockitoBean TemporaryPinDelivery delivery;
@@ -38,5 +39,6 @@ class CardIssuanceTest {
 		assertThat(service.issue(accepted)).isEqualTo(ALREADY_ISSUED);
 		verify(delivery).deliver(eq("customer"), anyLong(), eq("003456"));
 		verify(pins).temporaryPin();
+		assertThat(audits.count()).isOne();
 	}
 }

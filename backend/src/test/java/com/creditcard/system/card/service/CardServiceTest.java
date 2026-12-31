@@ -25,7 +25,8 @@ import java.time.Instant;
 class CardServiceTest {
 	private final CreditCardRepository cards = mock(CreditCardRepository.class);
 	private final CardPinService pins = mock(CardPinService.class);
-	private final CardService service = new CardService(cards, pins);
+	private final CardAuditService audit = mock(CardAuditService.class);
+	private final CardService service = new CardService(cards, pins, audit);
 	private final CardPrincipal customer = mock(CardPrincipal.class);
 	private final CreditCard card = new CreditCard("owner", "app", "0000000000001234", CardType.GOLD,
 			BigDecimal.valueOf(20000), "synthetic-hash-placeholder-for-testing", LocalDate.now().plusYears(1));
@@ -58,6 +59,7 @@ class CardServiceTest {
 			assertThatThrownBy(() -> service.activate(1, new Pin("111111", "222222"))).isInstanceOf(PinRejected.class);
 		}
 		verify(pins, times(3)).matches(anyString(), anyString());
+		verify(audit, times(3)).record(card, com.creditcard.system.card.entity.CardAudit.Action.PIN_FAILED);
 		assertThat(card.getPinLockedUntil()).isAfter(Instant.now());
 	}
 
