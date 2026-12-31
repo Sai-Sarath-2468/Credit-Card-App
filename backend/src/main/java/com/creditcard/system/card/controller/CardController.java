@@ -7,11 +7,19 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import com.creditcard.system.card.dto.CardRequests.*;
+import jakarta.validation.Valid;
+
 @RestController
 @RequestMapping("/api/cards")
 @RequiredArgsConstructor
 public class CardController {
 	private final CardService service;
+
+	@PostMapping("/{id}/activation")
+	public CardView activate(@PathVariable long id, @Valid @RequestBody Pin request) {
+		return service.activate(id, request);
+	}
 
 	@GetMapping
 	public List<CardView> list() {

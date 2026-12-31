@@ -10,6 +10,9 @@ public interface CreditCardRepository extends JpaRepository<CreditCard, Long> {
 
 	List<CreditCard> findByOwnerRefOrderById(String ownerRef);
 
+	@org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+	Optional<CreditCard> findLockedByIdAndOwnerRef(Long id, String ownerRef);
+
 	Optional<CreditCard> findByIdAndOwnerRef(Long id, String ownerRef);
 
 	boolean existsByCardNumber(String cardNumber);

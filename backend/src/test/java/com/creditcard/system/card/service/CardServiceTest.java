@@ -17,18 +17,48 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.creditcard.system.card.dto.CardRequests.Pin;
+import com.creditcard.system.card.enums.CardStatus;
+import com.creditcard.system.card.exception.PinRejected;
+import java.time.Instant;
+
 class CardServiceTest {
 	private final CreditCardRepository cards = mock(CreditCardRepository.class);
-	private final CardService service = new CardService(cards);
+	private final CardPinService pins = mock(CardPinService.class);
+	private final CardService service = new CardService(cards, pins);
+	private final CardPrincipal customer = mock(CardPrincipal.class);
 	private final CreditCard card = new CreditCard("owner", "app", "0000000000001234", CardType.GOLD,
 			BigDecimal.valueOf(20000), "synthetic-hash-placeholder-for-testing", LocalDate.now().plusYears(1));
 
 	@BeforeEach
 	void authenticate() {
-		CardPrincipal customer = () -> "owner";
+		when(customer.ownerRef()).thenReturn("owner");
+		when(customer.identityVerifiedAt()).thenReturn(Instant.now());
+		when(cards.findLockedByIdAndOwnerRef(1L, "owner")).thenReturn(Optional.of(card));
+		org.springframework.test.util.ReflectionTestUtils.setField(card, "issuedAt", Instant.now());
 		SecurityContextHolder.getContext().setAuthentication(
 				UsernamePasswordAuthenticationToken.authenticated(customer, null, List.of()));
 		when(cards.findByIdAndOwnerRef(1L, "owner")).thenReturn(Optional.of(card));
+	}
+
+	@Test
+	void activationRequiresRecentIdentityAndCorrectPin() {
+		var request = new Pin("123456", "654321");
+		when(customer.identityVerifiedAt()).thenReturn(Instant.now().minusSeconds(301), Instant.now());
+		assertThatThrownBy(() -> service.activate(1, request)).isInstanceOf(AccessDeniedException.class);
+		when(pins.matches(eq("123456"), anyString())).thenReturn(true);
+		when(pins.hash("654321")).thenReturn("replacement-hash");
+		assertThat(service.activate(1, request).status()).isEqualTo(CardStatus.ACTIVE);
+		assertThatIllegalStateException().isThrownBy(() -> service.activate(1, request));
+	}
+
+	@Test
+	void locksAfterThreeInvalidAttempts() {
+		for (int i = 0; i < 4; i++) {
+			assertThatThrownBy(() -> service.activate(1, new Pin("111111", "222222"))).isInstanceOf(PinRejected.class);
+		}
+		verify(pins, times(3)).matches(anyString(), anyString());
+		assertThat(card.getPinLockedUntil()).isAfter(Instant.now());
 	}
 
 	@AfterEach

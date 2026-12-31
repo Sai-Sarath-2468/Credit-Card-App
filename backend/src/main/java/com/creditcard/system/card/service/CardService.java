@@ -12,11 +12,55 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+import com.creditcard.system.card.dto.CardRequests.Pin;
+import com.creditcard.system.card.enums.CardStatus;
+import com.creditcard.system.card.exception.PinRejected;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class CardService {
 	private final CreditCardRepository cards;
+	private final CardPinService pins;
+
+	private CreditCard locked(long id) {
+		return cards.findLockedByIdAndOwnerRef(id, customer().ownerRef()).orElseThrow(NoSuchElementException::new);
+	}
+
+	@Transactional(noRollbackFor = PinRejected.class)
+	public CardView activate(long id, Pin request) {
+		Instant verified = customer().identityVerifiedAt();
+		Instant now = Instant.now();
+		if (verified == null || verified.isAfter(now) || verified.isBefore(now.minusSeconds(300))) {
+			throw new AccessDeniedException("Recent identity verification required");
+		}
+		CreditCard card = locked(id);
+		if (card.getStatus() != CardStatus.PENDING_ACTIVATION
+				|| !card.getIssuedAt().plusSeconds(86400).isAfter(now)) {
+			throw new IllegalStateException("Activation unavailable");
+		}
+		card.activate(verifiedReplacement(card, request));
+		return CardView.from(card);
+	}
+
+	private String verifiedReplacement(CreditCard card, Pin request) {
+		Instant now = Instant.now();
+		if (card.getExpiryDate().isBefore(LocalDate.now(ZoneOffset.UTC))
+				|| (card.getPinLockedUntil() != null && card.getPinLockedUntil().isAfter(now))) {
+			throw new PinRejected();
+		}
+		if (!card.matchesPin(hash -> pins.matches(request.currentPin(), hash))) {
+			card.failedPin(now);
+			throw new PinRejected();
+		}
+		if (request.currentPin().equals(request.newPin())) {
+			throw new IllegalArgumentException("Choose a different PIN");
+		}
+		return pins.hash(request.newPin());
+	}
 
 	private CardPrincipal customer() {
 		var auth = SecurityContextHolder.getContext().getAuthentication();

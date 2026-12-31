@@ -102,6 +102,31 @@ public class CreditCard {
 	@Version
 	private long version;
 
+	@JsonIgnore
+	@Column(name = "pin_locked_until")
+	private Instant pinLockedUntil;
+
+	public boolean matchesPin(java.util.function.Predicate<String> verifier) {
+		return verifier.test(pinHash);
+	}
+
+	public void failedPin(Instant now) {
+		if (++failedPinAttempts >= 3) {
+			pinLockedUntil = now.plusSeconds(900);
+			failedPinAttempts = 0;
+		}
+	}
+
+	public void activate(String hash) {
+		if (status != CardStatus.PENDING_ACTIVATION) {
+			throw new IllegalStateException("Activation unavailable");
+		}
+		pinHash = hash;
+		pinLockedUntil = null;
+		failedPinAttempts = 0;
+		status = CardStatus.ACTIVE;
+	}
+
 	public String maskedNumber() {
 		return "**** **** **** " + cardNumber.substring(12);
 	}
