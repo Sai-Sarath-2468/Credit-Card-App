@@ -62,6 +62,21 @@ public class CardService {
 		return pins.hash(request.newPin());
 	}
 
+	@Transactional(noRollbackFor = PinRejected.class)
+	public CardView changePin(long id, Pin request) {
+		CreditCard card = active(id);
+		card.changePin(verifiedReplacement(card, request));
+		return CardView.from(card);
+	}
+
+	private CreditCard active(long id) {
+		CreditCard card = locked(id);
+		if (card.getStatus() != CardStatus.ACTIVE || card.getExpiryDate().isBefore(LocalDate.now(ZoneOffset.UTC))) {
+			throw new IllegalStateException("Active card required");
+		}
+		return card;
+	}
+
 	private CardPrincipal customer() {
 		var auth = SecurityContextHolder.getContext().getAuthentication();
 		if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof CardPrincipal principal)

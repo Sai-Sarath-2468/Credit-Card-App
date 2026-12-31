@@ -127,6 +127,15 @@ public class CreditCard {
 		status = CardStatus.ACTIVE;
 	}
 
+	public void changePin(String hash) {
+		if (status != CardStatus.ACTIVE) {
+			throw new IllegalStateException("Active card required");
+		}
+		pinHash = hash;
+		pinLockedUntil = null;
+		failedPinAttempts = 0;
+	}
+
 	public String maskedNumber() {
 		return "**** **** **** " + cardNumber.substring(12);
 	}

@@ -61,6 +61,21 @@ class CardServiceTest {
 		assertThat(card.getPinLockedUntil()).isAfter(Instant.now());
 	}
 
+	@Test
+	void changesOnlyAnActiveCardsVerifiedPin() {
+		var request = new Pin("123456", "456789");
+		assertThatIllegalStateException().isThrownBy(() -> service.changePin(1, request));
+		card.activate("first");
+		assertThatThrownBy(() -> service.changePin(1, request)).isInstanceOf(PinRejected.class);
+		assertThat(card.getFailedPinAttempts()).isOne();
+		when(pins.matches("123456", "first")).thenReturn(true);
+		assertThatIllegalArgumentException().isThrownBy(() -> service.changePin(1, new Pin("123456", "123456")));
+		when(pins.hash("456789")).thenReturn("replacement");
+		service.changePin(1, request);
+		assertThat(card.matchesPin("replacement"::equals)).isTrue();
+		assertThat(card.getFailedPinAttempts()).isZero();
+	}
+
 	@AfterEach
 	void clear() {
 		SecurityContextHolder.clearContext();

@@ -21,6 +21,11 @@ public class CardController {
 		return service.activate(id, request);
 	}
 
+	@PutMapping("/{id}/pin")
+	public CardView changePin(@PathVariable long id, @Valid @RequestBody Pin request) {
+		return service.changePin(id, request);
+	}
+
 	@GetMapping
 	public List<CardView> list() {
 		return service.list();
