@@ -238,9 +238,19 @@ export function Application({ draft, review, submit, edit }) {
         </button>
       )}
       {review && (
-        <button type="button" className="light" onClick={edit}>
-          Edit details
-        </button>
+        <>
+          <button type="button" className="light" onClick={edit}>
+            Edit details
+          </button>
+          {window.API_BASE && (
+            <section className="accountSetup">
+              <h2>Create your customer sign-in</h2>
+              <p>Use at least 12 characters. This password protects your application and card account.</p>
+              <Field id="password" label="Password" type="password" minLength={12} maxLength={72} autoComplete="new-password" />
+              <Field id="confirmPassword" label="Confirm password" type="password" minLength={12} maxLength={72} autoComplete="new-password" />
+            </section>
+          )}
+        </>
       )}
       <button>
         {review ? 'Submit application' : step === 2 ? 'Review details' : 'Continue'}

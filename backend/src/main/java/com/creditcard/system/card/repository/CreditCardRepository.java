@@ -20,4 +20,6 @@ public interface CreditCardRepository extends JpaRepository<CreditCard, Long> {
 	boolean existsByCardNumber(String cardNumber);
 
 	boolean existsByApplicationRef(String applicationRef);
+
+	Optional<CreditCard> findByApplicationRef(String applicationRef);
 }

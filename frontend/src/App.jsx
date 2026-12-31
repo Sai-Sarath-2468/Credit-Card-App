@@ -37,7 +37,9 @@ function App() {
     [busy, B] = useState(false),
     [byCard, L] = useState(false),
     [seconds, S] = useState(0),
-    [notice, N] = useState('')
+    [notice, N] = useState(''),
+    [cards, Cards] = useState([]),
+    [activationPin, ActivationPin] = useState('')
   const { card: c, firstName, eligible, score, id } = portal,
     base = '/cards/' + c?.id
   const [expired, expiredFlag] = useState(false)
@@ -68,7 +70,9 @@ function App() {
   }, [path, id, integrated, receipt.id])
   const home = () => go('/'),
     link = (p) => () => go('/' + p)
-  const page = id
+  const page = integrated && receipt.id && path === 'dashboard'
+    ? 'dashboard'
+    : id
     ? c
       ? c.active || c.disabled
         ? 'dashboard'
@@ -82,7 +86,7 @@ function App() {
           review: draft.email,
           submitted: receipt.id,
           dashboard: integrated && receipt.id,
-          login: !integrated,
+          login: true,
           otp: challenge.step === 'otp',
           password: challenge.step === 'password',
         }[path]
@@ -118,6 +122,18 @@ function App() {
     run(() => fn(data))
   }
   async function load(stay = false) {
+    if (integrated) {
+      const session = await api('/auth/session')
+      const applications = await api('/applications/customer/' + session.customerId)
+      const ownedCards = await api('/cards')
+      const latest = applications[0] || {}
+      P({ id: session.customerId, firstName: session.firstName, card: ownedCards[0] || null })
+      R(latest)
+      Cards(ownedCards)
+      expiredFlag(false)
+      if (!stay) go('/dashboard')
+      return
+    }
     let p = await api('/me/portal'),
       a = p.card
     if (a?.active || a?.disabled) T(await api('/cards/' + a.id + '/transactions'))
@@ -291,12 +307,10 @@ function App() {
               <button className="text" onClick={home}>
                 Credit cards
               </button>
-              {!integrated && (
-                <button className="light" onClick={link('login')}>
-                  <UserRound size={17} />
-                  Customer login
-                </button>
-              )}
+              <button className="light" onClick={link('login')}>
+                <UserRound size={17} />
+                Customer login
+              </button>
             </nav>
           )}
         </div>
@@ -339,8 +353,12 @@ function App() {
                 } else {
                   L(false)
                   expiredFlag(false)
-                  const result = await api('/applications', draft)
+                  if (integrated && data.password !== data.confirmPassword)
+                    throw Error('Both password entries must match.')
+                  const result = await api('/applications', { ...draft, ...data, count: +draft.count, income: +draft.income })
                   R(result)
+                  P({ id: result.customerId, firstName: result.firstName, card: null })
+                  Cards([])
                   D({})
                   go(integrated ? '/dashboard' : '/submitted')
                 }
@@ -372,7 +390,48 @@ function App() {
                   <p className="verified" role="status">
                     Application status and credit assessment loaded from the backend.
                   </p>
-                  <button onClick={home}>Start another application</button>
+                  <p className="verified" role="status">Application and assessment loaded from the connected backend.</p>
+                  {cards.length === 0 && receipt.rating && receipt.rating.creditScore !== 50 && (
+                    <button onClick={() => run(async () => {
+                      const offer = receipt.rating.outcome.replace('_CARD', '')
+                      await api(`/applications/${receipt.id}/accept-offer`, { offer })
+                      await load(true)
+                      ActivationPin('')
+                    })}>Accept {receipt.rating.outcome.replace('_CARD', '')} offer and issue card</button>
+                  )}
+                  {cards[0] && (
+                    <section className="rating-result">
+                      <h2>{cards[0].type} card · {cards[0].status.replaceAll('_', ' ').toLowerCase()}</h2>
+                      <p>{cards[0].number} · Limit {money(cards[0].creditLimit)}</p>
+                      {cards[0].status === 'PENDING_ACTIVATION' && !activationPin && (
+                        <button onClick={() => run(async () => ActivationPin((await api(`/cards/${cards[0].id}/activation-pin`)).pin))}>Reveal activation PIN once</button>
+                      )}
+                      {activationPin && cards[0].status === 'PENDING_ACTIVATION' && (
+                        <form onSubmit={form(async (d) => {
+                          await api('/auth/verify', { password: d.password })
+                          await api(`/cards/${cards[0].id}/activation`, { currentPin: activationPin, newPin: d.newPin })
+                          ActivationPin('')
+                          await load(true)
+                        })}>
+                          <p>Your one-time activation PIN: <strong>{activationPin}</strong></p>
+                          <Field id="password" label="Confirm your account password" type="password" autoComplete="current-password" />
+                          <Field id="newPin" label="Choose a new six-digit card PIN" type="password" pattern="[0-9]{6}" maxLength={6} inputMode="numeric" autoComplete="new-password" />
+                          <button>Activate card</button>
+                        </form>
+                      )}
+                      {cards[0].status === 'ACTIVE' && (
+                        <div className="cardControls">
+                          <button className="light" onClick={() => run(async () => { await api(`/cards/${cards[0].id}/block`, {}, 'PUT'); await load(true) })}>Temporarily block card</button>
+                          <button className="light" onClick={() => run(async () => {
+                            await api(`/cards/${cards[0].id}/controls`, { ecommerce: !cards[0].ecommerce, pos: cards[0].pos, atm: cards[0].atm }, 'PUT')
+                            await load(true)
+                          })}>{cards[0].ecommerce ? 'Turn off' : 'Turn on'} online purchases</button>
+                        </div>
+                      )}
+                      {cards[0].status === 'TEMPORARILY_BLOCKED' && <button onClick={() => run(async () => { await api(`/cards/${cards[0].id}/block`, {}, 'DELETE'); await load(true) })}>Unblock card</button>}
+                    </section>
+                  )}
+                  <button className="light" onClick={logout}>Log out</button>
                 </>
               ) : (
                 <>
@@ -386,15 +445,14 @@ function App() {
           {page === 'login' && (
             <form
               onSubmit={form(async (d) => {
-                const v = await api('/auth/login', d)
-                if (v.step === 'otp') otp(v)
-                else await load()
+                await api('/auth/login', { email: d.username, password: d.password })
+                await load()
               })}
             >
-              <button type="button" className="light" onClick={() => L(!byCard)}>
+              {!integrated && <button type="button" className="light" onClick={() => L(!byCard)}>
                 Use {byCard ? 'username and password' : 'card number and PIN'}
-              </button>
-              {byCard ? (
+              </button>}
+              {!integrated && byCard ? (
                 <>
                   {number}
                   {secret('pin', 'PIN', true)}

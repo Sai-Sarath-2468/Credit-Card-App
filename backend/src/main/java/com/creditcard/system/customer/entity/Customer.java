@@ -48,6 +48,14 @@ public class Customer {
     @Column(unique = true, length = 10)
     private String panNumber;
 
+    // Assigned by the server when an authenticated demo account is created.
+    // Nullable for legacy customer records that predate customer sign-in.
+    @Column(name = "owner_ref", unique = true, length = 36, updatable = false)
+    private String ownerRef;
+
+    @Column(name = "password_hash", length = 100)
+    private String passwordHash;
+
     private LocalDateTime createdAt;
 
     @PrePersist

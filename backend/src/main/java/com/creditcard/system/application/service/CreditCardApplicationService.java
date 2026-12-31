@@ -59,12 +59,22 @@ public class CreditCardApplicationService {
     }
 
     @Transactional(readOnly = true)
+    public ApplicationResponse getByIdForCustomer(Long applicationId, Long customerId) {
+        CreditCardApplication application = findApplication(applicationId);
+        if (!application.getCustomer().getCustomerId().equals(customerId)) {
+            throw new org.springframework.security.access.AccessDeniedException("Application access denied");
+        }
+        return toResponse(application, creditRatingService.getForApplication(applicationId));
+    }
+
+    @Transactional(readOnly = true)
     public List<ApplicationResponse> getForCustomer(Long customerId) {
         if (!customerRepository.existsById(customerId)) {
             throw new ResourceNotFoundException("Customer not found: " + customerId);
         }
         return applicationRepository.findByCustomerCustomerIdOrderBySubmittedAtDesc(customerId)
-                .stream().map(this::toResponse).toList();
+                .stream().map(application -> toResponse(application,
+                        creditRatingService.getForApplication(application.getApplicationId()))).toList();
     }
 
     @Transactional

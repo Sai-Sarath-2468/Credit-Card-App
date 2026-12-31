@@ -9,7 +9,7 @@ import com.creditcard.system.card.entity.CreditCard;
 import com.creditcard.system.card.enums.CardStatus;
 import com.creditcard.system.card.exception.PinRejected;
 import com.creditcard.system.card.repository.CreditCardRepository;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -25,12 +25,25 @@ import java.util.NoSuchElementException;
 import static com.creditcard.system.card.entity.CardAudit.Action.*;
 
 @Service
-@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class CardService {
 	private final CreditCardRepository cards;
 	private final CardPinService pins;
 	private final CardAuditService audit;
+	private final SessionPinDelivery pinDelivery;
+
+	@Autowired
+	public CardService(CreditCardRepository cards, CardPinService pins, CardAuditService audit,
+			SessionPinDelivery pinDelivery) {
+		this.cards = cards;
+		this.pins = pins;
+		this.audit = audit;
+		this.pinDelivery = pinDelivery;
+	}
+
+	public CardService(CreditCardRepository cards, CardPinService pins, CardAuditService audit) {
+		this(cards, pins, audit, new SessionPinDelivery());
+	}
 
 	private CreditCard locked(long id) {
 		return cards.findLockedByIdAndOwnerRef(id, customer().ownerRef()).orElseThrow(NoSuchElementException::new);
@@ -166,5 +179,17 @@ public class CardService {
 
 	public CardView get(long id) {
 		return CardView.from(owned(id));
+	}
+
+	@Transactional
+	public String consumeActivationPin(long id) {
+		CreditCard card = owned(id);
+		if (card.getStatus() != CardStatus.PENDING_ACTIVATION
+				|| !card.getIssuedAt().plusSeconds(86400).isAfter(Instant.now())) {
+			throw new IllegalStateException("Activation PIN unavailable");
+		}
+		String pin = pinDelivery.consume(customer().ownerRef(), id);
+		if (pin == null) throw new IllegalStateException("Activation PIN was already viewed or expired");
+		return pin;
 	}
 }

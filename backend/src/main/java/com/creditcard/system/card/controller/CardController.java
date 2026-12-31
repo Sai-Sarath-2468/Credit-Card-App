@@ -73,4 +73,13 @@ public class CardController {
 	public CardView get(@PathVariable long id) {
 		return service.get(id);
 	}
+
+	@GetMapping("/{id}/activation-pin")
+	public ActivationPin activationPin(@PathVariable long id) {
+		return new ActivationPin(service.consumeActivationPin(id));
+	}
+
+	public record ActivationPin(String pin) {
+		@Override public String toString() { return "ActivationPin[redacted]"; }
+	}
 }

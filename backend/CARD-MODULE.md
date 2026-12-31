@@ -1,75 +1,22 @@
-# Card module integration guide
+# Card module integration
 
-This branch implements Member 3's synthetic card workflow. Use test data only. No card activation,
-account ownership mapping, third-party delivery or customer consent may be inferred from a request header.
+This branch contains a synthetic card workflow for fictional local demo data. It is not a banking service.
 
-## Run and test from PowerShell
+## Local full demo
 
-From the repository root with JDK 21 or a compatible JDK installed:
+From the repository root, start the backend in PowerShell with `Set-Location backend; .\run-demo.ps1`. It listens on port 8082 and uses a persistent local H2 file under `.local-demo`. The script creates a random stable PIN pepper there, and Git ignores that directory. Start the frontend separately with `Set-Location frontend; npm start`, then open `http://localhost:4173`.
 
-```powershell
-Set-Location backend
-.\mvnw.cmd clean test
-.\mvnw.cmd package
-```
+## Connected flow
 
-Tests use H2 and an embedded Kafka broker. Allow local loopback connections. To exercise the full
-simulated customer journey without any external credentials, run
-` .\mvnw.cmd "-Dtest=CardLifecycleTest" test `. Its test identity and PIN channel exist only in tests.
+- Registration stores a BCrypt password and a server-generated random owner reference with the customer. Application reads and card operations check the authenticated session against that owner reference.
+- The rating attached to the saved application determines the offer. The customer explicitly accepts that exact type; the acceptance is persisted before the internal issuance service runs.
+- The session principal implements `CardPrincipal`. Login and password re-verification set the recent identity verification time used for activation and deactivation.
+- Browser sessions use cookies and CSRF tokens. The frontend does not ask for Spring developer credentials.
+- The temporary activation PIN is generated and hashed by the backend, then retained in process memory under its card owner. Its authenticated owner can read it once. If it is not read before a backend restart, the pending card needs a recovery flow.
+- Score 50 remains in the documents-required state and does not issue a card. Issuance uses one card per application.
 
-For the server, prepare a dedicated local PostgreSQL database. Supply SPRING_DATASOURCE_URL,
-SPRING_DATASOURCE_USERNAME and SPRING_DATASOURCE_PASSWORD through your local environment.
-For a new, disposable development database set SPRING_JPA_HIBERNATE_DDLAUTO to update.
-Review schema changes with the team before using an existing database. Existing rows need distinct
-application references and valid owners before adding required columns. Keep SQL bind logging off.
-Set CARD_PIN_PEPPER to a stable, randomly generated 32–64 printable ASCII character secret without spaces.
-Keep it outside the repository. Changing it invalidates existing PINs.
+## Remaining deployment work
 
-Start with ` .\mvnw.cmd spring-boot:run `. Open
-[Swagger UI](http://localhost:8080/card-docs/index.html) after signing in. The local definition is
-[openapi.json](src/main/resources/static/card-docs/openapi.json). The UI obtains a CSRF token
-from GET /card-docs/csrf for writes. Use only synthetic inputs as the UI can display submitted requests.
-Start with GET /api/cards, select Try it out, then Execute. Use the returned id for subsequent calls.
-A default Spring login can read documentation but cannot operate on customer cards.
+The local PIN channel is a presentation adapter, not durable delivery. Replace it with an agreed private delivery provider and add a recovery process before deploying beyond the fictional demo. Customer email ownership and submitted KYC data are not externally verified. The Kafka assessment/message contract, broker security, durable retry/outbox behavior, and approval of limit or upgrade requests are also not configured. No transaction processor or production banking certification is included.
 
-## Required adapters before a shared demo
-
-The integrated backend has Customer.customerId (Long), but no authenticated customer principal or
-assessment contract. Agree on how that ID maps to the opaque owner reference before connecting the
-modules. Never derive ownership from an email address or a caller-provided ID.
-That branch disables global CSRF and does not supply a sign-in mechanism. The card servlet filter
-adds session CSRF protection for card routes when the security chain has not supplied it. The shared
-application still needs authentication before its documentation and APIs can be used.
-The card exception advice runs ahead of the shared customer-specific error responses.
-
-- Authentication must supply a trusted CardPrincipal with the same opaque ownerRef as the assessment
-  adapter and an identityVerifiedAt instant from a real step-up check. Anonymous and unmapped users
-  cannot access card data. The frontend must send the authenticated session and CSRF token.
-- Member 2 must confirm stable, unique application identifiers, ownership, credit score and verified
-  acceptance of the exact offer. These references are local strings of at most 128 characters.
-  The module assumes one issued card per application. Do not expose CardIssuanceService as a public
-  endpoint. The application flow should prompt for consent or documents and resubmit verified input.
-- Provide a TemporaryPinDelivery bean for private delivery after commit. Issuance fails closed when
-  the bean or PIN secret is missing. If delivery fails after commit, the card remains pending.
-  Arrange a verified recovery or reissue process before rollout. Replaying issuance will not resend a PIN.
-- For Kafka, implement CardEventContract with agreed authenticated message handling, consent checks,
-  output topics, keys and serialization. Set spring.kafka.bootstrap-servers, card.kafka.assessments,
-  card.kafka.group and card.kafka.enabled=true only after agreeing on these and broker security.
-  The bridge currently uses String keys and values. Test topics and payloads define no shared contract.
-  Map NEEDS_DOCUMENTS, NEEDS_ACCEPTANCE, ISSUED and ALREADY_ISSUED with the application team.
-  Consumers should deduplicate using application references and audit IDs. Status messages are sent
-  after commit. Delivery across outages requires a durable retry strategy such as a transactional outbox.
-  Do not log assessment bodies or raw provider errors.
-- Limit and upgrade requests store one pending target each. The approving team must agree on decision
-  events and who applies them. Deactivation clears pending targets. No transaction processor is included.
-
-## Simulation decisions
-
-Scores 500, 300 and 150 offer Platinum (USD 40,000), Gold (USD 20,000) and Visa (USD 10,000).
-Score 50 requests documents. Other scores are rejected. Card numbers use a synthetic 0000 prefix.
-Cards expire after three years. Activation requires a temporary six-digit PIN less than 24 hours old.
-Activation and deactivation require identity verification within five minutes. Three failed PIN checks
-trigger a 15-minute cooldown. All channels start disabled. Blocking hides enabled settings until unblock.
-
-Before deployment, validate PostgreSQL migrations, concurrent delivery, authorization and recovery with
-the shared services. This hackathon implementation has no production banking compliance certification.
+For a PostgreSQL profile, set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and a stable, random `CARD_PIN_PEPPER` in the backend process environment. Keep secrets outside source control, review schema changes before using existing data, and keep SQL bind logging off.
