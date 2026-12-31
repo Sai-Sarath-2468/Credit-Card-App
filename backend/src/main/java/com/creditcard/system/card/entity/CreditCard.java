@@ -157,6 +157,7 @@ public class CreditCard {
 	}
 
 	public void deactivate() {
+		requestedType = null;
 		requestedLimit = null;
 		status = CardStatus.DEACTIVATED;
 		configure(false, false, false);
@@ -174,6 +175,25 @@ public class CreditCard {
 			throw new IllegalStateException("Increase already pending");
 		}
 		requestedLimit = target;
+	}
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "requested_type", length = 20)
+	private CardType requestedType;
+
+	public void requestUpgrade(CardType target) {
+		boolean higher = switch (cardType) {
+			case VISA -> target == CardType.GOLD || target == CardType.PLATINUM;
+			case GOLD -> target == CardType.PLATINUM;
+			case PLATINUM -> false;
+		};
+		if (!higher) {
+			throw new IllegalArgumentException("Select a higher card type");
+		}
+		if (requestedType != null) {
+			throw new IllegalStateException("Upgrade already pending");
+		}
+		requestedType = target;
 	}
 
 	public String maskedNumber() {

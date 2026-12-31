@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 
+import com.creditcard.system.card.dto.CardRequests.Upgrade;
 import com.creditcard.system.card.dto.CardRequests.Increase;
 import java.math.BigDecimal;
 
@@ -126,6 +127,13 @@ public class CardService {
 	public CardView requestIncrease(long id, Increase request) {
 		CreditCard card = active(id);
 		card.requestIncrease(request.amount());
+		return CardView.from(card);
+	}
+
+	@Transactional
+	public CardView requestUpgrade(long id, Upgrade request) {
+		CreditCard card = active(id);
+		card.requestUpgrade(request.type());
 		return CardView.from(card);
 	}
 

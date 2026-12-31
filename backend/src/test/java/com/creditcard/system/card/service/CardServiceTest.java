@@ -125,6 +125,20 @@ class CardServiceTest {
 		assertThat(service.deactivate(1).requestedLimit()).isNull();
 	}
 
+	@Test
+	void onlyHigherProductsCanBeRequested() {
+		card.activate("first");
+		for (var type : List.of(CardType.VISA, CardType.GOLD)) {
+			assertThatIllegalArgumentException().isThrownBy(() -> service.requestUpgrade(1,
+					new com.creditcard.system.card.dto.CardRequests.Upgrade(type)));
+		}
+		var upgrade = new com.creditcard.system.card.dto.CardRequests.Upgrade(CardType.PLATINUM);
+		assertThat(service.requestUpgrade(1, upgrade).requestedType()).isEqualTo(CardType.PLATINUM);
+		assertThat(card.getCardType()).isEqualTo(CardType.GOLD);
+		assertThatIllegalStateException().isThrownBy(() -> service.requestUpgrade(1, upgrade));
+		assertThat(service.deactivate(1).requestedType()).isNull();
+	}
+
 	@AfterEach
 	void clear() {
 		SecurityContextHolder.clearContext();

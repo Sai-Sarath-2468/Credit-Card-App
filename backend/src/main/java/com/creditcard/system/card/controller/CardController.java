@@ -60,6 +60,12 @@ public class CardController {
 		return service.requestIncrease(id, request);
 	}
 
+	@PostMapping("/{id}/upgrade-requests")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	public CardView requestUpgrade(@PathVariable long id, @Valid @RequestBody Upgrade request) {
+		return service.requestUpgrade(id, request);
+	}
+
 	@GetMapping
 	public List<CardView> list() {
 		return service.list();
