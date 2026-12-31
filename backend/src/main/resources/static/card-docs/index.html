@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Card API | Swagger UI</title>
+  <link rel="stylesheet" href="../webjars/swagger-ui/5.32.0/swagger-ui.css">
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="../webjars/swagger-ui/5.32.0/swagger-ui-bundle.js"></script>
+  <script>
+    SwaggerUIBundle({
+      dom_id: '#swagger-ui',
+      url: './openapi.json',
+      validatorUrl: null,
+      requestInterceptor: async request => {
+        const url = new URL(request.url, location.href);
+        if (url.origin !== location.origin) throw new Error('Only local requests are supported');
+        if (!['GET', 'HEAD'].includes(request.method.toUpperCase())) {
+          const response = await fetch('./csrf', {cache: 'no-store'});
+          if (!response.ok) throw new Error('Sign in to continue');
+          const csrf = await response.json();
+          request.headers[csrf.headerName] = csrf.token;
+        }
+        return request;
+      }
+    });
+  </script>
+</body>
+</html>
