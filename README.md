@@ -32,7 +32,7 @@ npm run build
 npm start
 ```
 
-Open `http://localhost:4173`. Submit the application with the local Spring Security username and generated development password shown in the backend terminal. The connected flow registers the customer, submits the application and displays the stored rating. Credentials stay in page memory and are sent over local HTTP to the backend.
+Open `http://localhost:4173`. The connected flow registers the customer, submits the application and displays the rating returned with the submission receipt. Applicant submission does not require the backend's developer credentials; reads and administrative changes remain protected by Spring Security.
 
 For the offline mock demo, change `window.API_BASE` to an empty string in `frontend/config.js` and rebuild. Card login, card issuance, PIN delivery and the customer portal remain mock-only because the backend does not expose those application-authentication flows yet.
 
@@ -143,7 +143,7 @@ So exactly $50,000 and exactly $200,000 receive 150 when the customer has fewer 
 
 ## Security
 
-The current `SecurityConfig` permits customer endpoints and uses HTTP Basic authentication for application and rating endpoints. Local integration uses Spring Security's generated development credentials, which are not an application-managed identity system. Card routes additionally require a trusted `CardPrincipal` with an owner mapping and recent step-up verification; the default Spring development login cannot operate on customer cards. The frontend CORS allowlist is limited to localhost port 4173. Do not expose financial application data publicly or use the development credentials outside local development.
+The current `SecurityConfig` permits only customer registration and application submission without authentication. Application/rating reads, status changes and card endpoints remain protected. The submission response includes the new application's rating so the applicant does not need an unauthenticated lookup endpoint. Local CORS is limited to frontend port 4173. Card routes additionally require a trusted `CardPrincipal` with an owner mapping and recent step-up verification. This demo submission flow still needs production-grade abuse controls and an application identity/ownership flow before deployment beyond local development.
 
 ## Design notes
 
@@ -155,4 +155,4 @@ The current `SecurityConfig` permits customer endpoints and uses HTTP Basic auth
 
 ## Out of scope and team dependencies
 
-Customer management, application management, credit rating, and the card service module are integrated. The frontend is connected to customer registration, application submission, and rating retrieval. The card workflow remains a synthetic implementation and needs the trusted assessment/ownership/consent mapping, private temporary PIN delivery provider, and agreed authenticated Kafka contract described in [backend/CARD-MODULE.md](backend/CARD-MODULE.md) before shared end-to-end use. No transaction processor is included.
+Customer management, application management, credit rating, and the card service module are integrated. The frontend is connected to customer registration and application submission, with the rating returned in the submission receipt. The card workflow remains a synthetic implementation and needs the trusted assessment/ownership/consent mapping, private temporary PIN delivery provider, and agreed authenticated Kafka contract described in [backend/CARD-MODULE.md](backend/CARD-MODULE.md) before shared end-to-end use. No transaction processor is included.

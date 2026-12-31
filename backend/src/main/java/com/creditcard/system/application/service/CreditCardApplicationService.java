@@ -49,8 +49,8 @@ public class CreditCardApplicationService {
         application.addStatusHistory(initialHistory);
 
         CreditCardApplication savedApplication = applicationRepository.save(application);
-        creditRatingService.calculateForApplication(savedApplication.getApplicationId());
-        return toResponse(savedApplication);
+        var rating = creditRatingService.calculateForApplication(savedApplication.getApplicationId());
+        return toResponse(savedApplication, rating);
     }
 
     @Transactional(readOnly = true)
@@ -94,6 +94,12 @@ public class CreditCardApplicationService {
     }
 
     private ApplicationResponse toResponse(CreditCardApplication application) {
+        return toResponse(application, null);
+    }
+
+    private ApplicationResponse toResponse(
+            CreditCardApplication application,
+            com.creditcard.system.rating.dto.CreditRatingResponse rating) {
         return ApplicationResponse.builder()
                 .applicationId(application.getApplicationId())
                 .customerId(application.getCustomer().getCustomerId())
@@ -104,6 +110,7 @@ public class CreditCardApplicationService {
                 .existingCreditCardCount(application.getExistingCreditCardCount())
                 .status(application.getStatus())
                 .submittedAt(application.getSubmittedAt())
+                .rating(rating)
                 .build();
     }
 
