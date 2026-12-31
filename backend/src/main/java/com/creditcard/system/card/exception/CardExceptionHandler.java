@@ -1,6 +1,8 @@
 package com.creditcard.system.card.exception;
 
 import com.creditcard.system.card.controller.CardController;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -14,6 +16,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import java.util.NoSuchElementException;
 
+@Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = CardController.class)
 public class CardExceptionHandler {
 	@ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class,
