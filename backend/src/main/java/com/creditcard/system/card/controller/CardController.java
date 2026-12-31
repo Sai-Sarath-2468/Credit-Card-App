@@ -31,6 +31,16 @@ public class CardController {
 		return service.controls(id, settings);
 	}
 
+	@PutMapping("/{id}/block")
+	public CardView block(@PathVariable long id) {
+		return service.block(id);
+	}
+
+	@DeleteMapping("/{id}/block")
+	public CardView unblock(@PathVariable long id) {
+		return service.unblock(id);
+	}
+
 	@GetMapping
 	public List<CardView> list() {
 		return service.list();

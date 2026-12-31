@@ -142,6 +142,20 @@ public class CreditCard {
 		atmEnabled = atm;
 	}
 
+	public void block() {
+		if (status != CardStatus.ACTIVE) {
+			throw new IllegalStateException("Active card required");
+		}
+		status = CardStatus.TEMPORARILY_BLOCKED;
+	}
+
+	public void unblock() {
+		if (status != CardStatus.TEMPORARILY_BLOCKED) {
+			throw new IllegalStateException("Blocked card required");
+		}
+		status = CardStatus.ACTIVE;
+	}
+
 	public String maskedNumber() {
 		return "**** **** **** " + cardNumber.substring(12);
 	}

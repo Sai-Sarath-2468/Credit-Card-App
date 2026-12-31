@@ -87,6 +87,19 @@ class CardServiceTest {
 		assertThat(view.atm()).isTrue();
 	}
 
+	@Test
+	void blockingSuspendsControlsUntilUnblocked() {
+		assertThatIllegalStateException().isThrownBy(() -> service.unblock(1));
+		card.activate("first");
+		card.configure(true, true, true);
+		var blocked = service.block(1);
+		assertThat(blocked.status()).isEqualTo(CardStatus.TEMPORARILY_BLOCKED);
+		assertThat(blocked.atm() || blocked.pos() || blocked.ecommerce()).isFalse();
+		assertThatIllegalStateException().isThrownBy(() -> service.changePin(1, new Pin("111111", "222222")));
+		assertThat(service.unblock(1).atm()).isTrue();
+		assertThat(card.getStatus()).isEqualTo(CardStatus.ACTIVE);
+	}
+
 	@AfterEach
 	void clear() {
 		SecurityContextHolder.clearContext();

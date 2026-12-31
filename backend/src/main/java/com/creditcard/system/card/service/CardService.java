@@ -85,6 +85,23 @@ public class CardService {
 		return CardView.from(card);
 	}
 
+	@Transactional
+	public CardView block(long id) {
+		CreditCard card = active(id);
+		card.block();
+		return CardView.from(card);
+	}
+
+	@Transactional
+	public CardView unblock(long id) {
+		CreditCard card = locked(id);
+		if (card.getExpiryDate().isBefore(LocalDate.now(ZoneOffset.UTC))) {
+			throw new IllegalStateException("Card expired");
+		}
+		card.unblock();
+		return CardView.from(card);
+	}
+
 	private CardPrincipal customer() {
 		var auth = SecurityContextHolder.getContext().getAuthentication();
 		if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof CardPrincipal principal)
