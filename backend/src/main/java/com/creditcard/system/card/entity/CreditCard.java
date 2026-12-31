@@ -156,6 +156,11 @@ public class CreditCard {
 		status = CardStatus.ACTIVE;
 	}
 
+	public void deactivate() {
+		status = CardStatus.DEACTIVATED;
+		configure(false, false, false);
+	}
+
 	public String maskedNumber() {
 		return "**** **** **** " + cardNumber.substring(12);
 	}

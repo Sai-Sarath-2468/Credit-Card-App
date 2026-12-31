@@ -100,6 +100,19 @@ class CardServiceTest {
 		assertThat(card.getStatus()).isEqualTo(CardStatus.ACTIVE);
 	}
 
+	@Test
+	void permanentDeactivationRequiresVerificationAndCannotBeUndone() {
+		card.activate("first");
+		card.configure(true, true, true);
+		service.block(1);
+		when(customer.identityVerifiedAt()).thenReturn(null, Instant.now());
+		assertThatThrownBy(() -> service.deactivate(1)).isInstanceOf(AccessDeniedException.class);
+		assertThat(service.deactivate(1).status()).isEqualTo(CardStatus.DEACTIVATED);
+		assertThat(card.isAtmEnabled()).isFalse();
+		assertThatIllegalStateException().isThrownBy(() -> service.unblock(1));
+		assertThatIllegalStateException().isThrownBy(() -> service.activate(1, new Pin("123456", "456789")));
+	}
+
 	@AfterEach
 	void clear() {
 		SecurityContextHolder.clearContext();

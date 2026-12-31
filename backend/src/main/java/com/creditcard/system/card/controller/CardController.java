@@ -41,6 +41,11 @@ public class CardController {
 		return service.unblock(id);
 	}
 
+	@PostMapping("/{id}/deactivation")
+	public CardView deactivate(@PathVariable long id) {
+		return service.deactivate(id);
+	}
+
 	@GetMapping
 	public List<CardView> list() {
 		return service.list();

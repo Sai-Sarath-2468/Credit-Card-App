@@ -33,11 +33,8 @@ public class CardService {
 
 	@Transactional(noRollbackFor = PinRejected.class)
 	public CardView activate(long id, Pin request) {
-		Instant verified = customer().identityVerifiedAt();
+		requireRecentVerification();
 		Instant now = Instant.now();
-		if (verified == null || verified.isAfter(now) || verified.isBefore(now.minusSeconds(300))) {
-			throw new AccessDeniedException("Recent identity verification required");
-		}
 		CreditCard card = locked(id);
 		if (card.getStatus() != CardStatus.PENDING_ACTIVATION
 				|| !card.getIssuedAt().plusSeconds(86400).isAfter(now)) {
@@ -99,6 +96,22 @@ public class CardService {
 			throw new IllegalStateException("Card expired");
 		}
 		card.unblock();
+		return CardView.from(card);
+	}
+
+	private void requireRecentVerification() {
+		Instant verified = customer().identityVerifiedAt();
+		Instant now = Instant.now();
+		if (verified == null || verified.isAfter(now) || verified.isBefore(now.minusSeconds(300))) {
+			throw new AccessDeniedException("Recent identity verification required");
+		}
+	}
+
+	@Transactional
+	public CardView deactivate(long id) {
+		requireRecentVerification();
+		CreditCard card = locked(id);
+		card.deactivate();
 		return CardView.from(card);
 	}
 
