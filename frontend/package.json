@@ -1,0 +1,22 @@
+{
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.2",
+    "@fontsource/manrope": "^6.0.0",
+    "axios": "^1.23.0",
+    "esbuild": "^0.28.2",
+    "framer-motion": "^15.0.4",
+    "lucide-react": "^1.97.0",
+    "playwright-core": "^1.66.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.6",
+    "recharts": "^2.15.4"
+  },
+  "scripts": {
+    "build": "node build.cjs",
+    "start": "node serve.mjs",
+    "test": "node --test test.mjs mail.test.mjs lab.test.mjs",
+    "test:browser": "node journey.cjs && node smoke.cjs && node demo.cjs && node layout.cjs && node portal.cjs"
+  }
+}

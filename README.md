@@ -21,6 +21,21 @@ Spring Boot backend for customer registration, credit card applications, credit 
 
 Never commit `backend/.env` or real database credentials.
 
+## Run the frontend with the backend
+
+The frontend uses `http://localhost:8081` by default. Start the backend first, then open a second PowerShell window:
+
+```powershell
+Set-Location frontend
+npm ci
+npm run build
+npm start
+```
+
+Open `http://localhost:4173`. Submit the application with the local Spring Security username and generated development password shown in the backend terminal. The connected flow registers the customer, submits the application and displays the stored rating. Credentials stay in page memory and are sent over local HTTP to the backend.
+
+For the offline mock demo, change `window.API_BASE` to an empty string in `frontend/config.js` and rebuild. Card login, card issuance, PIN delivery and the customer portal remain mock-only because the backend does not expose those application-authentication flows yet.
+
 ## Workflow
 
 1. Register a customer with `POST /api/customers` and keep the returned `customerId`.
@@ -128,7 +143,7 @@ So exactly $50,000 and exactly $200,000 receive 150 when the customer has fewer 
 
 ## Security
 
-The current `SecurityConfig` permits customer endpoints and requires authentication for application and rating endpoints. The project does not yet define application-managed login, users, roles, or a stable credential provisioning flow. Card routes additionally require a trusted `CardPrincipal` with an owner mapping and recent step-up verification; the default Spring development login cannot operate on customer cards. Agree on identity and authorization before frontend or production integration. Do not expose financial application data through public access.
+The current `SecurityConfig` permits customer endpoints and uses HTTP Basic authentication for application and rating endpoints. Local integration uses Spring Security's generated development credentials, which are not an application-managed identity system. Card routes additionally require a trusted `CardPrincipal` with an owner mapping and recent step-up verification; the default Spring development login cannot operate on customer cards. The frontend CORS allowlist is limited to localhost port 4173. Do not expose financial application data publicly or use the development credentials outside local development.
 
 ## Design notes
 
@@ -140,4 +155,4 @@ The current `SecurityConfig` permits customer endpoints and requires authenticat
 
 ## Out of scope and team dependencies
 
-Customer management, application management, credit rating, and the card service module are integrated in this branch. The card workflow remains a synthetic implementation and needs the trusted assessment/ownership/consent mapping, private temporary PIN delivery provider, and agreed authenticated Kafka contract described in [backend/CARD-MODULE.md](backend/CARD-MODULE.md) before shared end-to-end use. No transaction processor is included. The React frontend owner can use the customer, application, and rating endpoints once the team settles application authentication.
+Customer management, application management, credit rating, and the card service module are integrated. The frontend is connected to customer registration, application submission, and rating retrieval. The card workflow remains a synthetic implementation and needs the trusted assessment/ownership/consent mapping, private temporary PIN delivery provider, and agreed authenticated Kafka contract described in [backend/CARD-MODULE.md](backend/CARD-MODULE.md) before shared end-to-end use. No transaction processor is included.
