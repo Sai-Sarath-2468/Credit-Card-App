@@ -1,5 +1,5 @@
 import { Recommend } from './Lab'
-import { simulation, monitorSession } from './services/api'
+import { monitorSession } from './services/api'
 import './signature.css'
 import { Limit, Feedback } from './Premium'
 import { Credit } from './Credit'
@@ -41,7 +41,6 @@ function App() {
   const { card: c, firstName, eligible, score, id } = portal,
     base = '/cards/' + c?.id
   const [expired, expiredFlag] = useState(false)
-  const [scenario, choose] = useState('')
   useEffect(() => {
     const timer = setInterval(monitorSession, 5000)
     return () => clearInterval(timer)
@@ -377,39 +376,12 @@ function App() {
 
               {!window.API_BASE && (
                 <div className="demoBox">
-                  <label>
-                    Demo scenario
-                    <select value={scenario} onChange={(e) => choose(e.target.value)}>
-                      <option value="">Active Gold</option>
-                      <option value="premium">Three eligible cards</option>
-                      <option value="gold">Two existing cards</option>
-                      <option value="aadhaar">Aadhaar · stored score</option>
-                      <option value="rejected">Rejected application</option>
-                      <option value="basic">Visa only</option>
-                      <option value="docs">Documents required</option>
-                      <option value="bureau">Stored bank score + CIBIL</option>
-                      <option value="frozen">Frozen card</option>
-                      <option value="disabled">Deactivated card</option>
-                    </select>
-                  </label>
-                  <label>
-                    <input
-                      type="checkbox"
-                      defaultChecked={simulation.delay}
-                      onChange={(e) => (simulation.delay = e.target.checked)}
-                    />{' '}
-                    Add 850 ms API delay
-                  </label>
-                  <label>
-                    <input type="checkbox" onChange={(e) => (simulation.fail = e.target.checked)} />{' '}
-                    Fail next request once
-                  </label>
                   <button
                     className="light"
                     type="button"
                     onClick={() =>
                       run(async () => {
-                        await api('/auth/demo', { scenario })
+                        await api('/auth/demo', {})
                         await load()
                       })
                     }
