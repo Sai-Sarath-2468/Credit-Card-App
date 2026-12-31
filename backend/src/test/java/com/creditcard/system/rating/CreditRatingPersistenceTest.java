@@ -53,6 +53,9 @@ class CreditRatingPersistenceTest {
         request.setExistingCreditCardCount(1);
         var application = applicationService.submit(request);
 
+        CreditRatingResult automaticallyCreated = ratingRepository
+                .findByApplicationApplicationId(application.getApplicationId()).orElseThrow();
+        assertEquals(150, automaticallyCreated.getCreditScore());
         var calculated = creditRatingService.calculateForApplication(application.getApplicationId());
         entityManager.flush();
         entityManager.clear();
@@ -65,6 +68,7 @@ class CreditRatingPersistenceTest {
         assertEquals(application.getApplicationId(), persisted.getApplication().getApplicationId());
         assertEquals(savedCustomer.getCustomerId(), persisted.getApplication().getCustomer().getCustomerId());
         assertNotNull(persisted.getCalculatedAt());
+        assertEquals(automaticallyCreated.getRatingId(), persisted.getRatingId());
         assertEquals(calculated.getRatingId(), persisted.getRatingId());
     }
 }

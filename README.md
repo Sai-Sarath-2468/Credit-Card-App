@@ -1,0 +1,143 @@
+# Credit Card Application System
+
+Spring Boot backend for customer registration, credit card applications, and credit rating. The application uses Java 21, Spring Data JPA, PostgreSQL, Bean Validation, and Spring Security.
+
+## Run locally
+
+1. Create the PostgreSQL database `credit_card_db`.
+2. Copy `backend/.env.example` to `backend/.env` and set the local database password. The application reads configuration from environment variables; it does not load `.env` automatically.
+3. From `backend`, set the environment variables and start Spring Boot:
+
+   ```powershell
+   $env:DB_URL = "jdbc:postgresql://localhost:5432/credit_card_db"
+   $env:DB_USERNAME = "postgres"
+   $env:DB_PASSWORD = "your-local-password"
+   .\mvnw.cmd spring-boot:run
+   ```
+
+   The API listens on port `8081`.
+
+4. Run the test suite from `backend` with `.\mvnw.cmd test`. PostgreSQL-backed tests use the same database environment variables and roll back their test transactions.
+
+Never commit `backend/.env` or real database credentials.
+
+## Workflow
+
+1. Register a customer with `POST /api/customers` and keep the returned `customerId`.
+2. Submit an application with `POST /api/applications`, passing that customer ID, employment information, annual salary, and existing credit card count.
+3. A successful submission creates the application and its initial status history, then calculates and stores one credit rating for that application.
+4. Use the returned `applicationId` to retrieve the rating, application, or status history. Repeating the rating calculation returns the existing stored result.
+
+Applications retain their own salary, employment, and existing-card-count snapshot. A customer may have multiple applications. The application count is never used as the existing card count.
+
+## API
+
+All responses are JSON. The API base URL is `http://localhost:8081`.
+
+### Customer registration
+
+`POST /api/customers` — creates a customer; returns `201 Created`.
+
+```json
+{
+  "firstName": "Riya",
+  "middleName": "A",
+  "lastName": "Shah",
+  "mobileNumber": "9876543210",
+  "email": "riya@example.test",
+  "address": "10 Example Road",
+  "pinCode": "560001",
+  "aadhaarNumber": "123456789012",
+  "panNumber": "ABCDE1234F"
+}
+```
+
+The response contains the customer ID, name, mobile number, email, address, and PIN code. PAN and Aadhaar are not returned. Duplicate mobile numbers or email addresses return `409 Conflict`; invalid request data returns `400 Bad Request`.
+
+### Applications
+
+`POST /api/applications` — submits an application and triggers its rating; returns `201 Created` with the application details.
+
+```json
+{
+  "customerId": 1,
+  "occupation": "Engineer",
+  "designation": "Software Engineer",
+  "companyName": "Example Corp",
+  "annualSalary": 85000.00,
+  "existingCreditCardCount": 1
+}
+```
+
+`GET /api/applications/{applicationId}` — retrieves one application.
+
+`GET /api/applications/customer/{customerId}` — lists a customer's applications, newest first.
+
+`PATCH /api/applications/{applicationId}/status` — updates status and appends an application history entry.
+
+```json
+{
+  "status": "UNDER_REVIEW",
+  "note": "Income documents are being reviewed"
+}
+```
+
+Allowed statuses are `SUBMITTED`, `UNDER_REVIEW`, `APPROVED`, and `REJECTED`.
+
+`GET /api/applications/{applicationId}/history` — returns status history in timestamp order.
+
+### Credit rating
+
+`POST /api/ratings/applications/{applicationId}` — calculates and stores a rating if none exists; otherwise returns the stored rating. Returns `200 OK`.
+
+`GET /api/ratings/applications/{applicationId}` — retrieves the stored rating; returns `404 Not Found` if the application has no rating.
+
+Rating response example:
+
+```json
+{
+  "ratingId": 7,
+  "applicationId": 21,
+  "customerId": 1,
+  "creditScore": 150,
+  "outcome": "VISA_CARD",
+  "approvedLimit": 10000.00,
+  "calculatedAt": "2026-12-31T12:00:00"
+}
+```
+
+### Credit score rules
+
+Rules are evaluated in this order:
+
+| Condition | Score | Decision | Limit |
+| --- | ---: | --- | ---: |
+| Existing cards ≥ 2 | 300 | Gold card | $20,000 |
+| Otherwise, annual salary > $200,000 | 500 | Platinum card | $40,000 |
+| Otherwise, annual salary from $50,000 through $200,000 | 150 | Visa card | $10,000 |
+| Otherwise, annual salary below $50,000 | 50 | Additional documents required | — |
+
+So exactly $50,000 and exactly $200,000 receive 150 when the customer has fewer than two existing cards. If the existing card count is at least two, the result is 300 regardless of salary.
+
+## Validation and errors
+
+- Customer mobile numbers must be ten digits and start with 6–9; email, PIN code, PAN, and Aadhaar formats are validated.
+- Applications require an existing customer, nonblank employment fields, a positive salary, and a nonnegative existing-card count.
+- Application and rating IDs must be positive.
+- Invalid input returns `400 Bad Request`; missing customer, application, or requested rating returns `404 Not Found`; duplicate customer details and data conflicts return `409 Conflict`.
+
+## Security
+
+The current `SecurityConfig` permits customer endpoints and requires authentication for application and rating endpoints. The project does not yet define application-managed login, users, roles, or a stable credential provisioning flow. Spring Boot's development security defaults may be used locally, but the team must agree on identity and authorization before frontend or production integration. Do not expose financial application data through public access.
+
+## Design notes
+
+- Controllers handle HTTP and DTO validation; services coordinate business operations; repositories perform persistence.
+- `CreditScoreCalculator` is a strategy interface. `RuleBasedCreditScoreCalculator` contains the independently testable hackathon rules.
+- Spring Data repositories provide the repository pattern; response DTOs use builders where they carry multiple fields.
+- Spring-managed services are singleton beans. A factory or adapter is not needed for the current single calculator and local database integration.
+- `CreditRatingResult` has a one-to-one relationship with `CreditCardApplication`, ensuring one stored result per application.
+
+## Out of scope and team dependencies
+
+This backend covers customer management, application management, and credit rating. Card issuance, card number generation, PIN setup, and transaction flows remain with the card services owner. The `APPROVED` application status and rating card type/limit provide the integration data those services need. The React frontend owner can use the endpoints above once the team settles application authentication.

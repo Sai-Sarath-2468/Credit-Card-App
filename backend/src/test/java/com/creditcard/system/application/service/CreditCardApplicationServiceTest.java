@@ -10,6 +10,7 @@ import com.creditcard.system.application.repository.ApplicationStatusHistoryRepo
 import com.creditcard.system.application.repository.CreditCardApplicationRepository;
 import com.creditcard.system.customer.entity.Customer;
 import com.creditcard.system.customer.repository.CustomerRepository;
+import com.creditcard.system.rating.service.CreditRatingService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -36,6 +37,8 @@ class CreditCardApplicationServiceTest {
     private ApplicationStatusHistoryRepository historyRepository;
     @Mock
     private CustomerRepository customerRepository;
+    @Mock
+    private CreditRatingService creditRatingService;
     @InjectMocks
     private CreditCardApplicationService applicationService;
 
@@ -64,6 +67,7 @@ class CreditCardApplicationServiceTest {
         assertEquals(21L, response.getApplicationId());
         assertEquals(1, saved.getStatusHistory().size());
         assertEquals(ApplicationStatus.SUBMITTED, saved.getStatusHistory().getFirst().getStatus());
+        verify(creditRatingService).calculateForApplication(21L);
     }
 
     @Test
