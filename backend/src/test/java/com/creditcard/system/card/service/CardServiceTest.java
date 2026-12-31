@@ -76,6 +76,17 @@ class CardServiceTest {
 		assertThat(card.getFailedPinAttempts()).isZero();
 	}
 
+	@Test
+	void configuresChannelsIndependentlyAfterActivation() {
+		var settings = new com.creditcard.system.card.dto.CardRequests.Controls(true, false, true);
+		assertThatIllegalStateException().isThrownBy(() -> service.controls(1, settings));
+		card.activate("first");
+		var view = service.controls(1, settings);
+		assertThat(view.ecommerce()).isTrue();
+		assertThat(view.pos()).isFalse();
+		assertThat(view.atm()).isTrue();
+	}
+
 	@AfterEach
 	void clear() {
 		SecurityContextHolder.clearContext();

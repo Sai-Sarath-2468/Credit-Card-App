@@ -136,6 +136,12 @@ public class CreditCard {
 		failedPinAttempts = 0;
 	}
 
+	public void configure(boolean ecommerce, boolean pos, boolean atm) {
+		ecommerceEnabled = ecommerce;
+		posEnabled = pos;
+		atmEnabled = atm;
+	}
+
 	public String maskedNumber() {
 		return "**** **** **** " + cardNumber.substring(12);
 	}

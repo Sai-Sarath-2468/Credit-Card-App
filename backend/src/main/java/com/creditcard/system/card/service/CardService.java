@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+import com.creditcard.system.card.dto.CardRequests.Controls;
 import com.creditcard.system.card.dto.CardRequests.Pin;
 import com.creditcard.system.card.enums.CardStatus;
 import com.creditcard.system.card.exception.PinRejected;
@@ -75,6 +76,13 @@ public class CardService {
 			throw new IllegalStateException("Active card required");
 		}
 		return card;
+	}
+
+	@Transactional
+	public CardView controls(long id, Controls settings) {
+		CreditCard card = active(id);
+		card.configure(settings.ecommerce(), settings.pos(), settings.atm());
+		return CardView.from(card);
 	}
 
 	private CardPrincipal customer() {
