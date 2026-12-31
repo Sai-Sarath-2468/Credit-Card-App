@@ -10,6 +10,9 @@ import java.util.List;
 import com.creditcard.system.card.dto.CardRequests.*;
 import jakarta.validation.Valid;
 
+import java.math.BigDecimal;
+import org.springframework.http.HttpStatus;
+
 @RestController
 @RequestMapping("/api/cards")
 @RequiredArgsConstructor
@@ -44,6 +47,17 @@ public class CardController {
 	@PostMapping("/{id}/deactivation")
 	public CardView deactivate(@PathVariable long id) {
 		return service.deactivate(id);
+	}
+
+	@GetMapping("/{id}/limit")
+	public BigDecimal limit(@PathVariable long id) {
+		return service.limit(id);
+	}
+
+	@PostMapping("/{id}/limit-requests")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	public CardView requestIncrease(@PathVariable long id, @Valid @RequestBody Increase request) {
+		return service.requestIncrease(id, request);
 	}
 
 	@GetMapping

@@ -20,6 +20,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 
+import com.creditcard.system.card.dto.CardRequests.Increase;
+import java.math.BigDecimal;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -112,6 +115,17 @@ public class CardService {
 		requireRecentVerification();
 		CreditCard card = locked(id);
 		card.deactivate();
+		return CardView.from(card);
+	}
+
+	public BigDecimal limit(long id) {
+		return owned(id).getCreditLimit();
+	}
+
+	@Transactional
+	public CardView requestIncrease(long id, Increase request) {
+		CreditCard card = active(id);
+		card.requestIncrease(request.amount());
 		return CardView.from(card);
 	}
 

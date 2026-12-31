@@ -113,6 +113,18 @@ class CardServiceTest {
 		assertThatIllegalStateException().isThrownBy(() -> service.activate(1, new Pin("123456", "456789")));
 	}
 
+	@Test
+	void increaseIsPendingAndDoesNotModifyCurrentLimit() {
+		card.activate("first");
+		var request = new com.creditcard.system.card.dto.CardRequests.Increase(BigDecimal.valueOf(25000));
+		assertThatIllegalArgumentException().isThrownBy(() -> service.requestIncrease(1,
+				new com.creditcard.system.card.dto.CardRequests.Increase(service.limit(1))));
+		assertThat(service.requestIncrease(1, request).requestedLimit()).isEqualByComparingTo("25000");
+		assertThat(service.limit(1)).isEqualByComparingTo("20000");
+		assertThatIllegalStateException().isThrownBy(() -> service.requestIncrease(1, request));
+		assertThat(service.deactivate(1).requestedLimit()).isNull();
+	}
+
 	@AfterEach
 	void clear() {
 		SecurityContextHolder.clearContext();

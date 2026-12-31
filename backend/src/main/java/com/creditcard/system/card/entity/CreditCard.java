@@ -157,8 +157,23 @@ public class CreditCard {
 	}
 
 	public void deactivate() {
+		requestedLimit = null;
 		status = CardStatus.DEACTIVATED;
 		configure(false, false, false);
+	}
+
+	@Digits(integer = 10, fraction = 2)
+	@Column(name = "requested_limit", precision = 12, scale = 2)
+	private BigDecimal requestedLimit;
+
+	public void requestIncrease(BigDecimal target) {
+		if (target.compareTo(creditLimit) <= 0) {
+			throw new IllegalArgumentException("Requested limit must exceed current limit");
+		}
+		if (requestedLimit != null) {
+			throw new IllegalStateException("Increase already pending");
+		}
+		requestedLimit = target;
 	}
 
 	public String maskedNumber() {
