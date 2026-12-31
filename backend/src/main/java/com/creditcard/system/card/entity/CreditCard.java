@@ -102,6 +102,10 @@ public class CreditCard {
 	@Version
 	private long version;
 
+	public String maskedNumber() {
+		return "**** **** **** " + cardNumber.substring(12);
+	}
+
 	public CreditCard(String ownerRef, String applicationRef, String cardNumber, CardType cardType, BigDecimal creditLimit,
 			String pinHash, LocalDate expiryDate) {
 		this.ownerRef = ownerRef;
