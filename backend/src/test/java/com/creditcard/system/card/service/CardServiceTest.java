@@ -141,6 +141,13 @@ class CardServiceTest {
 		assertThat(service.deactivate(1).requestedType()).isNull();
 	}
 
+	@Test
+	void expiredTemporaryPinNeverReachesVerification() {
+		org.springframework.test.util.ReflectionTestUtils.setField(card, "issuedAt", Instant.now().minusSeconds(86401));
+		assertThatIllegalStateException().isThrownBy(() -> service.activate(1, new Pin("123456", "456789")));
+		verifyNoInteractions(pins);
+	}
+
 	@AfterEach
 	void clear() {
 		SecurityContextHolder.clearContext();

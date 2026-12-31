@@ -1,7 +1,13 @@
 package com.creditcard.system.card.service;
 
+import com.creditcard.system.card.dto.CardRequests.Controls;
+import com.creditcard.system.card.dto.CardRequests.Increase;
+import com.creditcard.system.card.dto.CardRequests.Pin;
+import com.creditcard.system.card.dto.CardRequests.Upgrade;
 import com.creditcard.system.card.dto.CardView;
 import com.creditcard.system.card.entity.CreditCard;
+import com.creditcard.system.card.enums.CardStatus;
+import com.creditcard.system.card.exception.PinRejected;
 import com.creditcard.system.card.repository.CreditCardRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
@@ -9,20 +15,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.NoSuchElementException;
-
-import com.creditcard.system.card.dto.CardRequests.Controls;
-import com.creditcard.system.card.dto.CardRequests.Pin;
-import com.creditcard.system.card.enums.CardStatus;
-import com.creditcard.system.card.exception.PinRejected;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-
-import com.creditcard.system.card.dto.CardRequests.Upgrade;
-import com.creditcard.system.card.dto.CardRequests.Increase;
-import java.math.BigDecimal;
+import java.util.List;
+import java.util.NoSuchElementException;
 
 import static com.creditcard.system.card.entity.CardAudit.Action.*;
 
@@ -40,9 +38,9 @@ public class CardService {
 
 	@Transactional(noRollbackFor = PinRejected.class)
 	public CardView activate(long id, Pin request) {
+		CreditCard card = locked(id);
 		requireRecentVerification();
 		Instant now = Instant.now();
-		CreditCard card = locked(id);
 		if (card.getStatus() != CardStatus.PENDING_ACTIVATION
 				|| !card.getIssuedAt().plusSeconds(86400).isAfter(now)) {
 			throw new IllegalStateException("Activation unavailable");
@@ -122,8 +120,8 @@ public class CardService {
 
 	@Transactional
 	public CardView deactivate(long id) {
-		requireRecentVerification();
 		CreditCard card = locked(id);
+		requireRecentVerification();
 		card.deactivate();
 		audit.record(card, DEACTIVATED);
 		return CardView.from(card);

@@ -9,6 +9,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static com.creditcard.system.card.enums.CardType.*;
 import static com.creditcard.system.card.service.CardIssuanceService.Status.*;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
@@ -31,7 +32,20 @@ class CardIssuanceTest {
 	}
 
 	@Test
+	void failedDeliveryDoesNotLeakPinOrIssueAnotherCard() {
+		when(pins.temporaryPin()).thenReturn("009999");
+		when(pins.hash("009999")).thenReturn("synthetic-hash-placeholder-for-testing");
+		doThrow(new IllegalStateException("009999")).when(delivery).deliver(anyString(), anyLong(), anyString());
+		var input = new Assessment("delivery-failure", "customer", 500, PLATINUM, null);
+		assertThatThrownBy(() -> service.issue(input)).hasMessageContaining("Recovery required")
+				.hasMessageNotContaining("009999").hasNoCause();
+		assertThat(service.issue(input)).isEqualTo(ALREADY_ISSUED);
+		assertThat(input.toString()).doesNotContain("customer");
+	}
+
+	@Test
 	void verifiedAcceptanceIssuesOnlyOnce() {
+		long before = audits.count();
 		when(pins.temporaryPin()).thenReturn("003456");
 		when(pins.hash("003456")).thenReturn("synthetic-hash-placeholder-for-testing");
 		var accepted = new Assessment("accepted", "customer", 300, VISA, GOLD);
@@ -39,6 +53,6 @@ class CardIssuanceTest {
 		assertThat(service.issue(accepted)).isEqualTo(ALREADY_ISSUED);
 		verify(delivery).deliver(eq("customer"), anyLong(), eq("003456"));
 		verify(pins).temporaryPin();
-		assertThat(audits.count()).isOne();
+		assertThat(audits.count()).isEqualTo(before + 1);
 	}
 }

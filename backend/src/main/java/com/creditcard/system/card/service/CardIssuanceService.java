@@ -34,6 +34,11 @@ public class CardIssuanceService {
 				throw new IllegalArgumentException("Invalid assessment");
 			}
 		}
+
+		@Override
+		public String toString() {
+			return "Assessment[redacted]";
+		}
 	}
 
 	public enum Status { ISSUED, ALREADY_ISSUED, NEEDS_DOCUMENTS, NEEDS_ACCEPTANCE }
@@ -63,7 +68,12 @@ public class CardIssuanceService {
 		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 			@Override
 			public void afterCommit() {
-				channel.deliver(input.owner(), card.getId(), pin);
+				try {
+					channel.deliver(input.owner(), card.getId(), pin);
+				} catch (RuntimeException failure) {
+					// Provider exceptions can include the message body. Do not propagate those details.
+					throw new IllegalStateException("PIN delivery failed after issuance. Recovery required.");
+				}
 			}
 		});
 		return Status.ISSUED;

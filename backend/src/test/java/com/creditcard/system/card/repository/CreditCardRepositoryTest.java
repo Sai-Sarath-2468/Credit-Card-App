@@ -54,6 +54,15 @@ class CreditCardRepositoryTest {
 	}
 
 	@Test
+	void sameApplicationCannotIssueAnotherNumber() {
+		var first = repository.saveAndFlush(sampleCard());
+		var duplicate = new CreditCard("owner", first.getApplicationRef(), "0000000000000002",
+				CardType.GOLD, first.getCreditLimit(), "synthetic-hash-placeholder-for-testing", first.getExpiryDate());
+		assertThatThrownBy(() -> repository.saveAndFlush(duplicate))
+				.isInstanceOf(DataIntegrityViolationException.class);
+	}
+
+	@Test
 	void databaseRejectsDuplicateCardNumbers() {
 		repository.saveAndFlush(sampleCard());
 
