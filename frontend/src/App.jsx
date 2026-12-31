@@ -59,9 +59,13 @@ function App() {
     return () => window.removeEventListener('expired', reset)
   }, [])
   useEffect(() => {
-    if (!id && ['dashboard', 'eligible', 'issued', 'services', 'pin'].includes(path))
+    if (
+      !id &&
+      ['dashboard', 'eligible', 'issued', 'services', 'pin'].includes(path) &&
+      !(integrated && receipt.id && path === 'dashboard')
+    )
       go(integrated ? '/apply' : '/login', { replace: true })
-  }, [path, id])
+  }, [path, id, integrated, receipt.id])
   const home = () => go('/'),
     link = (p) => () => go('/' + p)
   const page = id
@@ -77,6 +81,7 @@ function App() {
           apply: true,
           review: draft.email,
           submitted: receipt.id,
+          dashboard: integrated && receipt.id,
           login: !integrated,
           otp: challenge.step === 'otp',
           password: challenge.step === 'password',
@@ -154,7 +159,7 @@ function App() {
     eligible: 'Your credit profile',
     issued: 'Your card is ready',
     pin: c?.active ? 'Change PIN' : 'Set up your PIN',
-    dashboard: 'Welcome, ' + firstName,
+    dashboard: integrated ? 'Application dashboard' : 'Welcome, ' + firstName,
     services: 'Card services',
   }
   const wide = ['home', 'eligible', 'dashboard'].includes(page)
@@ -337,7 +342,7 @@ function App() {
                   const result = await api('/applications', draft)
                   R(result)
                   D({})
-                  go('/submitted')
+                  go(integrated ? '/dashboard' : '/submitted')
                 }
               })}
             />
@@ -345,7 +350,7 @@ function App() {
           {!window.API_BASE && ['submitted', 'login', 'otp'].includes(page) && (
             <Mailbox page={page} onExpire={() => S(0)} />
           )}
-          {page === 'submitted' && (
+          {(page === 'submitted' || (integrated && page === 'dashboard')) && (
             <>
               <h2>Application ID: {receipt.id}</h2>
               {integrated ? (
@@ -364,8 +369,10 @@ function App() {
                       )}
                     </section>
                   )}
-                  <p>Card issuance and customer sign-in are not connected to this backend yet.</p>
-                  <button onClick={home}>Return to home</button>
+                  <p className="verified" role="status">
+                    Application status and credit assessment loaded from the backend.
+                  </p>
+                  <button onClick={home}>Start another application</button>
                 </>
               ) : (
                 <>
