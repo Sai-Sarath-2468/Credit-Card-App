@@ -26,7 +26,7 @@ public class SecurityConfig {
             .exceptionHandling(exceptions -> exceptions
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/customers/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/customers", "/api/applications").permitAll()
                 .anyRequest().authenticated()
             );
 

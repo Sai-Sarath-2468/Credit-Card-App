@@ -1,5 +1,5 @@
 import { Recommend } from './Lab'
-import { integrated, monitorSession, setBackendCredentials } from './services/api'
+import { integrated, monitorSession } from './services/api'
 import './signature.css'
 import { Limit, Feedback } from './Premium'
 import { Credit } from './Credit'
@@ -37,9 +37,7 @@ function App() {
     [busy, B] = useState(false),
     [byCard, L] = useState(false),
     [seconds, S] = useState(0),
-    [notice, N] = useState(''),
-    [backendUser, BU] = useState('user'),
-    [backendPassword, BP] = useState('')
+    [notice, N] = useState('')
   const { card: c, firstName, eligible, score, id } = portal,
     base = '/cards/' + c?.id
   const [expired, expiredFlag] = useState(false)
@@ -324,30 +322,6 @@ function App() {
                 : 'Use fictional data only. Try sam@example.com and PAN MOCKE1005E. All email stays in this browser.'}
             </p>
           )}
-          {integrated && ['apply', 'review'].includes(page) && (
-            <section className="backend-access" aria-label="Local backend access">
-              <h2>Local backend access</h2>
-              <p>
-                Enter the Spring Boot development credentials shown in the backend terminal. They
-                stay in this page and are sent only to the configured backend.
-              </p>
-              <div className="grid">
-                <Field
-                  id="backendUsername"
-                  label="Backend username"
-                  value={backendUser}
-                  onChange={(e) => BU(e.target.value)}
-                />
-                <Field
-                  id="backendPassword"
-                  label="Backend password"
-                  type="password"
-                  value={backendPassword}
-                  onChange={(e) => BP(e.target.value)}
-                />
-              </div>
-            </section>
-          )}
           {['apply', 'review'].includes(page) && (
             <Application
               draft={draft}
@@ -360,11 +334,8 @@ function App() {
                 } else {
                   L(false)
                   expiredFlag(false)
-                  setBackendCredentials({ username: backendUser, password: backendPassword })
                   const result = await api('/applications', draft)
                   R(result)
-                  BP('')
-                  setBackendCredentials({ username: backendUser, password: '' })
                   D({})
                   go('/submitted')
                 }

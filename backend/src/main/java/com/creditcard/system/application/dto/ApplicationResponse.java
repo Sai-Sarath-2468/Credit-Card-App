@@ -1,6 +1,7 @@
 package com.creditcard.system.application.dto;
 
 import com.creditcard.system.application.entity.ApplicationStatus;
+import com.creditcard.system.rating.dto.CreditRatingResponse;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -20,4 +21,5 @@ public class ApplicationResponse {
     private int existingCreditCardCount;
     private ApplicationStatus status;
     private LocalDateTime submittedAt;
+    private CreditRatingResponse rating;
 }
