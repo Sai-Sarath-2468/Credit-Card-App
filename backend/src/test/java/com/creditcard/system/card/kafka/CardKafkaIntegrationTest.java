@@ -28,6 +28,9 @@ import static org.mockito.Mockito.*;
 		bootstrapServersProperty = "spring.kafka.bootstrap-servers")
 @SpringBootTest(properties = {"card.kafka.enabled=true", "card.kafka.assessments=test-input",
 		"card.kafka.group=card-test", "spring.kafka.consumer.auto-offset-reset=earliest",
+		"spring.datasource.url=jdbc:h2:mem:card-kafka;DB_CLOSE_DELAY=-1",
+		"spring.datasource.username=sa", "spring.datasource.password=",
+		"spring.datasource.driver-class-name=org.h2.Driver",
 		"logging.level.kafka=WARN", "logging.level.org.apache.kafka=WARN"})
 @DirtiesContext
 class CardKafkaIntegrationTest {
