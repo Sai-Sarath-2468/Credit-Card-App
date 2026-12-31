@@ -1,0 +1,268 @@
+header .theme {
+  margin-left: auto;
+  margin-right: 10px;
+  padding: 10px;
+  background: transparent;
+  color: inherit;
+}
+.theme svg {
+  width: 20px;
+  height: 20px;
+}
+.steps,
+.filters,
+.sim,
+.workspace {
+  display: grid;
+  gap: 16px;
+}
+.steps {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 24px;
+}
+.steps span {
+  font-size: 13px;
+  padding-bottom: 9px;
+  border-bottom: 4px solid #cad6d1;
+}
+.steps .complete {
+  border-color: #118269;
+  font-weight: 800;
+}
+.sim {
+  grid-template-columns: 1.5fr 1fr;
+  align-items: center;
+  padding: 32px;
+  margin-top: 26px;
+}
+.sim > div:last-child {
+  text-align: center;
+}
+.sim label {
+  margin: 18px 0;
+}
+.sim input {
+  padding: 0;
+  accent-color: #118269;
+}
+.sim p {
+  font-size: 14px;
+}
+.workspace {
+  grid-template-columns: 204px minmax(0, 1fr);
+  align-items: start;
+}
+.workspace aside {
+  background: linear-gradient(155deg, #103f37, #062923);
+  border-radius: 20px;
+  padding: 24px 12px;
+  text-align: left;
+}
+.workspace aside small {
+  display: block;
+  color: #9ccbbd;
+  margin: 0 12px 22px;
+}
+.workspace aside button {
+  width: 100%;
+  background: transparent;
+  color: #e2f1eb;
+  padding: 14px 10px;
+  justify-content: flex-start;
+  margin: 5px 0;
+}
+.workspace aside button:hover,
+.workspace aside button[aria-pressed='true'] {
+  background: #c1f2d2;
+  color: #0f4035;
+}
+.workspace aside .ice {
+  margin-top: 28px;
+  color: #b6dffc;
+  border: 1px solid #57827d;
+}
+.workspace .sim {
+  margin-top: 0;
+}
+.workspace .dash {
+  gap: 14px;
+}
+.workspace .dash section {
+  padding: 18px;
+}
+.workspace .content {
+  min-width: 0;
+}
+.frozen {
+  padding: 14px;
+  border-radius: 12px;
+  background: #d6edff;
+  color: #143c6b;
+  margin-bottom: 12px;
+}
+.filters {
+  grid-template-columns: 2fr 1.5fr 1fr;
+  margin: 20px 0;
+}
+.filters label {
+  min-width: 0;
+}
+.dark {
+  color-scheme: dark;
+}
+.dark body {
+  background: #091715;
+  color: #edf8f4;
+}
+.dark :is(header, section, .panel, .track, .light, .next i, input, select) {
+  background: #142b27;
+  color: #effaf7;
+  border-color: #33544c;
+}
+.dark
+  :is(
+    p,
+    footer,
+    .limit,
+    small,
+    header .brand svg,
+    .benefit svg,
+    .tools button,
+    .eye,
+    .light,
+    strong
+  ) {
+  color: #ace3cd;
+}
+.dark .Gold strong {
+  color: #482b0a;
+}
+.dark .track li {
+  color: #d1e3dc;
+}
+.dark .track i {
+  background: #37524b;
+}
+.dark .track .ok i {
+  background: #15856e;
+}
+.dark .recharts-text {
+  fill: #d4eee6;
+}
+.dark .recharts-default-tooltip {
+  color: #102f2c;
+}
+.dark .frozen,
+.dark [role='alert'] {
+  color: #142b27;
+}
+.dark .panel .tools button:not(.eye) {
+  color: #afe7d1;
+}
+.dark .danger {
+  color: #95172b;
+}
+@media (max-width: 1050px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .workspace aside {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 8px;
+    justify-content: center;
+  }
+  .workspace aside small {
+    display: none;
+  }
+  .workspace aside button,
+  .workspace aside .ice {
+    margin: 2px;
+    width: auto;
+    font-size: 13px;
+    padding: 10px;
+  }
+}
+@media (max-width: 700px) {
+  .sim,
+  .filters {
+    grid-template-columns: 1fr;
+  }
+  .sim {
+    padding: 20px;
+  }
+  .steps {
+    gap: 5px;
+  }
+  .steps span {
+    font-size: 11px;
+  }
+  .workspace aside button,
+  .workspace aside .ice {
+    font-size: 12px;
+    padding: 8px;
+    gap: 4px;
+  }
+  header .theme {
+    margin-right: 0;
+    padding: 5px;
+  }
+  header nav button.text:has(+ button.light) {
+    display: none !important;
+  }
+  header .brand {
+    font-size: 16px;
+  }
+  .workspace .dash section {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 700px) {
+  header nav button.text:has(+ button.light:not(:has(svg))) {
+    display: flex !important;
+  }
+}
+.banking article,
+.summary {
+  padding: 18px 0;
+  border-bottom: 1px solid #889d943d;
+}
+.banking label,
+.banking h2,
+.banking [role='status'] {
+  margin: 16px 0;
+  display: block;
+}
+.banking time {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.banking button {
+  margin: 12px 10px 12px 0;
+}
+.banking .fresh {
+  border-left: 4px solid #18a585;
+  padding-left: 16px;
+}
+.summary {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+  background: #0d473e;
+  color: white;
+  padding: 22px;
+  border-radius: 15px;
+  margin-bottom: 20px;
+}
+.summary div {
+  flex: 1;
+  min-width: 150px;
+}
+.summary b {
+  display: block;
+  font-size: 23px;
+}
+.workspace aside button {
+  font-size: 14px;
+}
